@@ -1,0 +1,103 @@
+<!-- ai-skills · part 14/17 · source: character/reference/check-character.mjs (part 2 of 3) -->
+
+  // --- skeleton route
+  if (m.route === "mech-rig") {
+    if (!existsSync(MECH)) fail(`${MECH} missing — build the animation library (node scripts/armoury/build-anim-lib.mjs)`);
+    else {
+      const r = readGlb(MECH).json, rw = worlds(r).W;
+      let missing = [], worst = 0, at = "";
+      for (const i of r.skins[0].joints) {
+        const n = r.nodes[i].name, k = bones.get(n);
+        if (k === undefined) { missing.push(n); continue; }
+        const a = rw(i), b = W(k), d = Math.hypot(a[12] - b[12], a[13] - b[13], a[14] - b[14]);
+        if (d > worst) (worst = d), (at = n);
+      }
+      if (missing.length) fail(`mech rig: ${missing.length} bones missing (${missing.slice(0, 6).join(", ")}…) — start from charkit.start() and never rename bones`);
+      else if (worst > 0.002) fail(`mech rig: bone "${at}" moved ${(worst * 1000).toFixed(1)} mm from the mech's rest pose — the clips set every bone's position, so moved joints distort; keep the skeleton exactly`);
+      else pass(`mech rig: all ${r.skins[0].joints.length} bones in place (worst ${(worst * 1000).toFixed(2)} mm) — every mech clip will play`);
+      if (bones.size > r.skins[0].joints.length) warn(`${bones.size - r.skins[0].joints.length} extra bones: the mech clips won't move them (they stay at rest)`);
+    }
+  } else {
+    // own rig: every move needs a clip, in place, short.
+    const clips = new Map((j.animations ?? []).map((a) => [a.name, a]));
+    for (const mv of MOVES) {
+      const c = m.clips?.[mv];
+      if (!c) { fail(`own rig: no clip for "${mv}" (character.json clips.${mv})`); continue; }
+      const a = clips.get(c);
+      if (!a) { fail(`own rig: clip "${c}" (${mv}) is not in the GLB`); continue; }
+      const times = a.channels.map((ch) => accessor(g, a.samplers[ch.sampler].input)).flat().flat();
+      const dur = Math.max(0, ...times);
+      if (dur > MAX_SECONDS) warn(`"${c}" (${mv}) lasts ${dur.toFixed(2)} s — the game keeps the first ${MAX_SECONDS} s`);
+      // In place: the root-most animated bone must not travel horizontally (the game moves the body).
+      for (const ch of a.channels) {
+        if (ch.target.path !== "translation" || !joints.has(ch.target.node)) continue;
+        const v = accessor(g, a.samplers[ch.sampler].output);
+        const span = Math.max(...[0, 2].map((k) => Math.max(...v.map((p) => p[k])) - Math.min(...v.map((p) => p[k]))));
+        if (span > 0.25 && LOOPS.has(mv)) warn(`"${c}" (${mv}): bone "${name(ch.target.node)}" travels ${span.toFixed(2)} horizontally — clips must play in place`);
+      }
+    }
+    if (!m.clips?.shoot || !/shoot|aim/i.test(m.holdPose ?? m.clips?.shoot ?? "")) warn(`set "holdPose" to the clip with the forearm pointing forward (the gun-arm is fitted to it)`);
+    if (![...bones.keys()].some((n) => /^head/i.test(n))) warn(`no bone named head* — first person falls back to a guessed eye`);
+    if (![...bones.keys()].some((n) => /back.*attachment/i.test(n))) warn(`no Back_*_Attachment bone — no jet flames`);
+  }
+
+  // --- gun-arm bone
+  const hand = m.hand ?? (m.route === "mech-rig" ? "forearm_stretch.r" : undefined);
+  if (!hand || !bones.has(hand)) fail(`"hand" (the gun-arm's forearm bone) ${hand ? `"${hand}" is not a bone` : "missing"}`);
+  else if (!(j.nodes[bones.get(hand)].children ?? []).some((c) => joints.has(c))) fail(`hand bone "${hand}" has no child bone (the arm's direction comes from it)`);
+  else pass(`gun-arm on "${hand}"`);
+
+  // --- meshes: textured, every triangle on one palette cell, bound to a bone
+  const meshNodes = j.nodes.map((n, i) => [n, i]).filter(([n]) => n.mesh !== undefined);
+  const partBone = new Map();
+  let badUV = 0, tris = 0, untextured = [];
+  for (const [n, i] of meshNodes) {
+    const mesh = j.meshes[n.mesh];
+    for (const p of mesh.primitives) {
+      // Which bone moves this part: its dominant skin joint, else its parent bone.
+      if (p.attributes.JOINTS_0 !== undefined && n.skin !== undefined) {
+        const J = accessor(g, p.attributes.JOINTS_0), Wt = accessor(g, p.attributes.WEIGHTS_0), acc = new Map();
+        J.forEach((jj, v) => jj.forEach((ji, k) => { const b = j.skins[n.skin].joints[ji]; acc.set(b, (acc.get(b) ?? 0) + Wt[v][k]); }));
+        partBone.set(n.name, name([...acc].sort((a, b) => b[1] - a[1])[0]?.[0]));
+      }
+      const mat = j.materials?.[p.material];
+      if (!mat?.pbrMetallicRoughness?.baseColorTexture || p.attributes.TEXCOORD_0 === undefined) { untextured.push(n.name); continue; }
+      const uv = accessor(g, p.attributes.TEXCOORD_0), idx = p.indices !== undefined ? accessor(g, p.indices).flat() : uv.map((_, k) => k);
+      const cellOf = (q) => `${Math.min(4, Math.floor(q[0] * 5))},${Math.min(2, Math.floor(q[1] * 3))}`;
+      for (let t = 0; t < idx.length; t += 3) { tris++; if (new Set([cellOf(uv[idx[t]]), cellOf(uv[idx[t + 1]]), cellOf(uv[idx[t + 2]])]).size > 1) badUV++; }
+
+    }
+    if (!partBone.has(n.name)) {
+      const par = j.nodes.findIndex((q) => (q.children ?? []).includes(i));
+      if (joints.has(par)) partBone.set(n.name, name(par));
+    }
+  }
+  // Size: the rest-pose extents against the mech's (an exploded / runaway part
+  // shows up here, not only in the game).
+  const extents = (gg) => {
+    const jj = gg.json, ww = worlds(jj).W, mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+    jj.nodes.forEach((n, i) => {
+      if (n.mesh === undefined) return;
+      const M = n.skin !== undefined ? null : ww(i);
+      for (const p of jj.meshes[n.mesh].primitives)
+        for (const v of accessor(gg, p.attributes.POSITION)) {
+          const q = M ? [0, 1, 2].map((r) => M[r] * v[0] + M[4 + r] * v[1] + M[8 + r] * v[2] + M[12 + r]) : v;
+          for (let k = 0; k < 3; k++) (mn[k] = Math.min(mn[k], q[k])), (mx[k] = Math.max(mx[k], q[k]));
+        }
+    });
+    return mx.map((v, k) => v - mn[k]);
+  };
+  if (existsSync(MECH)) {
+    const e = extents(g), r = extents(readGlb(MECH));
+    const ratio = e.map((v, k) => v / r[k]), worst = Math.max(...ratio);
+    const txt = ratio.map((v) => v.toFixed(2)).join(" × ");
+    if (worst > 1.6 || Math.min(...ratio) < 0.4) fail(`size vs the mech ${txt} (x, y, z) — something is far too big or small (a runaway part?); characters stay near the mech's size`);
+    else pass(`size vs the mech ${txt}`);
+  }
+  if (untextured.length) fail(`${untextured.length} parts without a palette texture / UVs: ${untextured.slice(0, 6).join(", ")} — every face sits on a palette cell`);
+  if (badUV) warn(`${badUV}/${tris} triangles span two palette cells (they'll show a colour seam) — put each face on one cell (charkit.cell)`);
+  else if (tris) pass(`all ${tris} triangles on single palette cells`);
+  const loose = meshNodes.filter(([n]) => !partBone.has(n.name)).map(([n]) => n.name);
+  if (loose.length) fail(`parts not bound to a bone (won't animate): ${loose.slice(0, 6).join(", ")}`);
+  const partNames = new Set(meshNodes.map(([n]) => n.name));
+

@@ -25,8 +25,15 @@ the maintainer builds, checks and renders them.
 
 ### One fetch, everything
 
-- **Bundle (text, all files):** `all.md`
+- **Bundle (text, all files):** `all.md` — 70 KB, one fetch. Works for ChatGPT,
+  Claude and anything with a generous fetch budget.
 - **Example render:** `character/example/preview.png`
+
+### Small fetch budgets (Gemini truncates at ~13 KB)
+
+Fetch **`INDEX.md`** first, then the files under `parts/` in the order it lists.
+Every part is under 7 KB and nothing in them is summarised — they are the real
+files, only split. 17 parts.
 
 ### For an LLM with URL fetch
 
@@ -42,5 +49,5 @@ rather than inventing a rule.
 
 ## Maintenance
 
-`all.md` is generated — edit the files under `character/`, then run
-`tools/build_bundle.py`. Raw URLs point at `main`.
+`all.md` and `INDEX.md` + `parts/` are generated — edit `character/`, then run
+`python3 tools/build_bundle.py && python3 tools/build_parts.py`. Raw URLs point at `main`.
