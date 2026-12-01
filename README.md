@@ -33,7 +33,7 @@ the maintainer builds, checks and renders them.
 
 Fetch **`INDEX.md`** first, then the files under `parts/` in the order it lists.
 Every part is under 7 KB and nothing in them is summarised — they are the real
-files, only split. 17 parts.
+files, only split. 8 parts of ~10 KB.
 
 ### For an LLM with URL fetch
 

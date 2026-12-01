@@ -1,5 +1,31 @@
-<!-- ai-skills · part 4/17 · source: character/reference/art-style.md (part 1 of 2) -->
+<!-- ai-skills · part 2/8 · 9267 bytes -->
+- [ ] All seven family traits (§ 1) present; no textures, baked lines or
+      free colours.
+- [ ] Reads as a silhouette at distance; one signature feature, one plate
+      motif.
+- [ ] Clearly different from every design in the registry (silhouette, not
+      only colour).
+- [ ] Recolours correctly when the palette changes (every face on a cell).
+- [ ] Weapon colours still readable on it (they're derived; check the
+      contrast).
+- [ ] Characters: fits the player volume, animates with its clips, gun-arm
+      muzzle at the barrel's hole, looks right in first person *and* third.
+- [ ] Props/maps: pale with a single accent, on the 2 m grid, nothing hides
+      the movement space, collision matches what you see.
+- [ ] Original design; licence-clean sources (bought kits stay
+      `shipTool: remove`, credit in `props/packs.json`).
+- [ ] Registered in `docs/art-style.md` § 8.
 
+## 5. Anti-patterns
+
+Realistic or PBR materials · hands holding guns · glowing armour · pure
+black meshes used as outlines · colour outside the palette · many tiny
+greebles instead of a few layered plates · a new design that is the
+existing mech in another colour · copying a known franchise's robot ·
+saturated world geometry competing with players · props that block fast
+movement lines.
+
+<!-- ===== FILE: character/reference/art-style.md ===== -->
 ---
 status: living
 area: art, render, editor, armoury
@@ -118,4 +144,27 @@ stays grey / white with at most one accent (trim) from row 1.
   crosshair — its side and length visible, not its open end.
 
 ## 5. Maps: the mech-arena style ("Mech Foundry")
+
+- **Material:** big clean planes in the map palette — pale-grey floors,
+  near-white walls, slightly darker ceilings, green trim on low walls. No
+  texture detail; form comes from geometry, light and the ink lines.
+- **Kit dressing:** the CircuitForms environment pieces (floor tiles, wall
+  panels, pillars, doors, ledges, cables) on their 2 m grid, at half kit
+  scale to match the mech, recoloured by the map palette. Used sparingly as
+  accents — cover rows, tiled base floors, pillars at corners.
+- **Gameplay pieces are the colour:** jump pads are the kit's octagonal
+  *ElevateTile* in the pad palette's green; items keep their own readable
+  shapes.
+- **Layout grammar** (the 5v5 template, `templates.ts`): a large rectangular
+  hall (≈ 144 × 96 m floor, 12 m walls), **mirrored halves** for two teams;
+  **three height levels** — ground 0 m, team bases 3 m, catwalks and bridge
+  6 m; a raised base at each end with ramps at its sides and 6 m corner
+  towers; catwalks on pillars along both long walls; a 3 m centre tower with
+  ramps and a 6 m bridge across the middle; lots of open ground with cover
+  (1.2 m low walls in trim green, 2 m crates); movement toys — quarter pipes
+  under the catwalks, bumps and short steep kickers, floating 3 m ledges, and
+  jump pads that arc players to each level. Heights stay human-readable
+  (3 m steps); horizontal space is generous for fast movement.
+
+## 6. How to reproduce it (recipe)
 

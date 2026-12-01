@@ -1,5 +1,58 @@
-<!-- ai-skills · part 11/17 · source: character/reference/charkit.py (part 1 of 2) -->
+<!-- ai-skills · part 5/8 · 8869 bytes -->
+- **Barrels:** octagonal tubes along the forearm, from the elbow to well past
+  the wrist (≈ 1.6–2 × the forearm bone), each ending in an **open muzzle**
+  (`charkit.octagon(..., hole=…)`). The muzzle is computed as the far end of
+  the module reaching furthest along the arm — shots and beams leave there.
+  Make at least two barrel sizes.
+- **Decoration:** shells, rings, fins, plates around the barrel in your plate
+  motif. A shell smaller than the barrel disappears inside it — check.
+- **Nine silhouettes:** each weapon must read differently from the side *and*
+  from first person (the check warns on identical module sets). Characters:
+  rocket heavy / wide, rail long / slim, machine gun ringed / drummed,
+  lightning boxed / coiled, plasma cell-like, shotgun short / wide, grenade
+  stubby with a canister, experimental the biggest.
+- Switching weapons retracts modules the next weapon doesn't use into the
+  elbow and extends the new ones — modules shared between weapons stay. Reuse
+  parts across weapons on purpose.
+- First person shows exactly these modules at body scale, forearm aimed
+  forward from the lower right: keep the barrel's top readable, nothing near
+  the elbow that would fill the screen.
 
+## 7. Check, preview, report
+
+1. Build: `blender -b --factory-startup -P assets/characters/<id>/build.py -- assets/characters/<id>/<id>.glb`
+2. Check: `node scripts/armoury/check-character.mjs assets/characters/<id>` → `OK`.
+3. Preview: `ck.preview(path, hide=[...])` — the rest pose (arms out), flat
+   colours. Render the body with **one** weapon's modules (hide the others)
+   as `preview.png`; optionally one per weapon.
+4. `REPORT.md`: the brief; how it differs from the registry entries; per
+   weapon one line (modules, idea); the check output; WARNs explained; known
+   issues. Keep it short.
+
+## 8. For the maintainer — importing a delivery
+
+1. Review `preview*.png` + `REPORT.md` against both skills' checklists; run the
+   check yourself (rebuild from `build.py` first).
+2. `node scripts/armoury/import-character.mjs assets/characters/<id>` — runs
+   the check, adds it to `props/anim-packs.json` (rig `mech` for route A),
+   rebuilds the animation library, adds it to `web/public/armoury.json`
+   (route A: the mech's move bindings), never changes `player`.
+3. Look at it: `/armoury.html` (every weapon, every move), then in game as
+   the enemy and in first person (a headless two-client test or a real one).
+4. Register it in `docs/art-style.md` § 8, journal it, commit `build.py`,
+   `character.json`, the previews and the registry/manifest changes.
+5. Live: publish the animation library (`scripts/props/publish-props.mjs` +
+   the prop-lib copy, `docs/ENV.md`) and deploy the client for
+   `armoury.json`. "Use for players" in the armoury only when mikul wants it.
+
+## 9. Don't
+
+Edit the skeleton (route A) · embed the bought CircuitForms palette or kit
+meshes in your GLB · leave parts unbound or on two palette cells · model
+hands or held guns · make one weapon look like another · copy an existing
+game's robot · touch files outside your folder · skip the check.
+
+<!-- ===== FILE: character/reference/charkit.py ===== -->
 # charkit — build webrace characters in Blender (skill: .claude/skills/webrace-character).
 #
 # Route A ("mech rig"): start from the CircuitForms mech's skeleton with its

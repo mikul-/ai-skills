@@ -1,4 +1,22 @@
-<!-- ai-skills · part 14/17 · source: character/reference/check-character.mjs (part 2 of 3) -->
+<!-- ai-skills · part 7/8 · 9964 bytes -->
+function main() {
+  const dir = process.argv[2];
+  if (!dir) return console.log("usage: node scripts/armoury/check-character.mjs assets/characters/<id>"), process.exit(2);
+  const mpath = join(dir, "character.json");
+  if (!existsSync(mpath)) return fail(`${mpath} missing`), done();
+  const m = JSON.parse(readFileSync(mpath, "utf8"));
+  for (const k of ["id", "name", "route", "file", "licence", "credit"]) if (!m[k]) fail(`character.json: "${k}" missing`);
+  if (m.id && !/^[a-z0-9][a-z0-9-]{1,40}$/.test(m.id)) fail(`id "${m.id}": lowercase letters, digits and dashes`);
+  if (!["mech-rig", "own-rig"].includes(m.route)) fail(`route must be "mech-rig" or "own-rig"`);
+  const gpath = join(dir, m.file ?? "");
+  if (!m.file || !existsSync(gpath)) return fail(`GLB ${gpath} missing`), done();
+  const g = readGlb(gpath), j = g.json;
+  const { W } = worlds(j);
+  const skin = j.skins?.[0];
+  if (!skin) return fail("no skin (skeleton) in the GLB"), done();
+  const joints = new Set(skin.joints), name = (i) => j.nodes[i]?.name ?? "";
+  const bones = new Map(skin.joints.map((i) => [name(i), i]));
+  pass(`${m.id}: ${bones.size} bones, ${j.meshes?.length ?? 0} meshes, ${(j.animations ?? []).length} clips in the file`);
 
   // --- skeleton route
   if (m.route === "mech-rig") {
@@ -100,4 +118,34 @@
   const loose = meshNodes.filter(([n]) => !partBone.has(n.name)).map(([n]) => n.name);
   if (loose.length) fail(`parts not bound to a bone (won't animate): ${loose.slice(0, 6).join(", ")}`);
   const partNames = new Set(meshNodes.map(([n]) => n.name));
+
+  // --- gun-arm weapons
+  const W9 = m.arm?.weapons ?? {};
+  if (!m.arm) fail(`"arm" missing — the arm is the gun (see the skill's character.json)`);
+  else {
+    for (const id of ["1", "2", "3", "4", "5", "6", "7", "8", "9"]) {
+      const w = W9[id];
+      if (!w) { fail(`arm.weapons["${id}"] missing`); continue; }
+      const mods = [...(w.parts ?? []), ...(w.decor ?? [])];
+      if (!mods.length && !(w.attach ?? []).length) fail(`weapon ${id}: no modules`);
+      for (const p of mods) {
+        if (!partNames.has(p)) fail(`weapon ${id}: part "${p}" is not a mesh in the GLB`);
+        else if (partBone.get(p) !== hand) warn(`weapon ${id}: part "${p}" moves with "${partBone.get(p)}", not the gun-arm bone "${hand}"`);
+      }
+      if (w.hue === undefined && !w.palette) warn(`weapon ${id}: no "hue" — its colour layers will wear the body's colour`);
+    }
+    const sigs = new Set(Object.values(W9).map((w) => JSON.stringify([...(w.parts ?? []), "|", ...(w.decor ?? [])])));
+    if (sigs.size < Object.keys(W9).length) warn(`some weapons share exactly the same modules — each weapon needs its own silhouette`);
+    pass(`gun-arm: ${Object.keys(W9).length} weapons`);
+  }
+  for (const h of m.hide ?? []) if (!partNames.has(h)) warn(`hide: "${h}" is not a part`);
+  if (m.palette && !existsSync(join(PALETTES, m.palette))) warn(`palette ${m.palette} not in the prop library`);
+  if (m.route === "mech-rig" && m.facing !== undefined && m.facing !== 90) warn(`facing ${m.facing}: the mech rig faces 90 — leave it out`);
+  done();
+}
+
+function done() {
+  console.log(fails ? `\n${fails} FAIL, ${warns} WARN — fix the FAILs before importing` : `\nOK (${warns} WARN) — import with: node scripts/armoury/import-character.mjs ${process.argv[2]}`);
+  process.exit(fails ? 1 : 0);
+}
 

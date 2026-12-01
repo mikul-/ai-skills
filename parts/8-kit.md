@@ -1,5 +1,7 @@
-<!-- ai-skills · part 16/17 · source: character/example/build.py -->
+<!-- ai-skills · part 8/8 · 4199 bytes -->
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
 
+<!-- ===== FILE: character/example/build.py ===== -->
 # Example (and pipeline test) for the webrace-character skill: a crude
 # "sentinel" built from boxes and octagons on the mech skeleton (route A).
 # It is deliberately plain — a template showing every step, not a design.
@@ -40,3 +42,29 @@ ck.box("Fin.R", arm, "forearm_stretch.r", size=(0.02, fl * 0.9, 0.12), offset=(0
 
 ck.export(out)
 ck.preview(os.path.join(os.path.dirname(out), "preview.png"))
+
+<!-- ===== FILE: character/example/character.json ===== -->
+{
+  "id": "example-sentinel",
+  "name": "Example sentinel (pipeline test)",
+  "route": "mech-rig",
+  "file": "example-sentinel.glb",
+  "licence": "own (webrace)",
+  "credit": "webrace — charkit example",
+  "brief": "Pipeline test, not a design: plain blocks on the mech skeleton.",
+  "palette": "palettes/circuitforms/Col_Gray0035.png",
+  "arm": {
+    "bone": "Forearm_M_Attachment.R",
+    "weapons": {
+      "1": { "parts": ["Shell_Wide.R"], "decor": ["Fin.R"], "hue": 14 },
+      "2": { "parts": ["Barrel_S.R"], "decor": ["Shell_Ring.R"], "hue": 38 },
+      "3": { "parts": ["Barrel_M.R"], "decor": ["Shell_Wide.R"], "hue": 28 },
+      "4": { "parts": ["Barrel_M.R"], "decor": ["Shell_Ring.R", "Fin.R"], "hue": 42 },
+      "5": { "parts": ["Shell_Ring.R"], "decor": ["Barrel_L.R"], "hue": 33 },
+      "6": { "parts": ["Barrel_S.R"], "decor": ["Shell_Wide.R"], "hue": 10 },
+      "7": { "parts": ["Barrel_S.R"], "decor": ["Fin.R"], "hue": 19 },
+      "8": { "parts": ["Fin.R"], "decor": ["Barrel_S.R"], "hue": 24 },
+      "9": { "parts": ["Shell_Wide.R"], "decor": ["Barrel_L.R", "Shell_Ring.R"], "hue": 5 }
+    }
+  }
+}
